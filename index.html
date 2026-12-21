@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Yoru no Ken — Tokyo Street Brawler</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='14' fill='%230a0c18'/><text x='50%' y='56%' dominant-baseline='middle' text-anchor='middle' font-size='38' fill='%23ff2a78'>拳</text></svg>" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
+    html, body {
+      width: 100%; height: 100%; overflow: hidden;
+      background: #070914; color: #f4f6fc;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      touch-action: none;
+    }
+    #canvas-wrap { position: fixed; inset: 0; }
+    #canvas-wrap canvas { display: block; width: 100%; height: 100%; }
+
+    .hidden { display: none !important; }
+
+    /* === TITLE OVERLAY === */
+    #title-overlay {
+      position: fixed; inset: 0; z-index: 30;
+      display: flex; flex-direction: column; justify-content: space-between; align-items: center;
+      padding: 44px 20px 38px;
+      background: linear-gradient(180deg, rgba(7,9,20,0.72) 0%, rgba(7,9,20,0.08) 42%, rgba(7,9,20,0.82) 100%);
+      pointer-events: auto;
+    }
+    .title-head { text-align: center; }
+    .jp-mark {
+      font-size: clamp(22px, 4vw, 34px);
+      font-weight: 900;
+      letter-spacing: 0.35em;
+      color: #ff2a78;
+      text-shadow: 0 0 18px rgba(255,42,120,0.85), 0 0 36px rgba(255,42,120,0.45);
+      margin-bottom: 6px;
+    }
+    .game-title {
+      font-size: clamp(36px, 7.5vw, 68px);
+      font-weight: 900;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      background: linear-gradient(180deg, #ffffff 15%, #b8d8ff 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      filter: drop-shadow(0 6px 24px rgba(0, 229, 255, 0.32));
+    }
+    .game-sub {
+      margin-top: 6px;
+      font-size: 13px;
+      letter-spacing: 0.32em;
+      color: #9bb4d8;
+      text-transform: uppercase;
+    }
+    .title-foot {
+      display: flex; flex-direction: column; align-items: center; gap: 16px;
+      width: 100%; max-width: 520px;
+    }
+    .primary-btn {
+      padding: 15px 46px;
+      font-size: 16px; font-weight: 800; letter-spacing: 0.2em; text-transform: uppercase;
+      color: #fff;
+      background: linear-gradient(135deg, #ff2a6d 0%, #ff6b35 100%);
+      border: 1px solid rgba(255,255,255,0.3);
+      border-radius: 999px;
+      box-shadow: 0 0 28px rgba(255,42,109,0.6), inset 0 1px 0 rgba(255,255,255,0.35);
+      cursor: pointer;
+      transition: transform 0.14s ease, box-shadow 0.14s ease;
+    }
+    .primary-btn:hover { transform: scale(1.04); box-shadow: 0 0 38px rgba(255,42,109,0.85); }
+    .primary-btn:active { transform: scale(0.97); }
+    .controls-hint {
+      font-size: 12px; color: rgba(215, 226, 248, 0.8);
+      text-align: center; line-height: 1.6;
+      background: rgba(10, 14, 28, 0.65);
+      border: 1px solid rgba(255,255,255,0.1);
+      padding: 10px 18px; border-radius: 12px;
+      backdrop-filter: blur(8px);
+    }
+
+    /* === IN-GAME HUD === */
+    #hud { position: fixed; inset: 0; z-index: 20; pointer-events: none; }
+    .hud-top {
+      display: flex; justify-content: space-between; align-items: flex-start;
+      padding: 14px 16px; gap: 12px;
+    }
+    .player-card {
+      background: rgba(10, 14, 26, 0.72);
+      border: 1px solid rgba(255,255,255,0.14);
+      border-radius: 14px;
+      padding: 10px 14px;
+      min-width: 215px; max-width: 260px;
+      backdrop-filter: blur(10px);
+      box-shadow: 0 8px 24px rgba(0,0,0,0.4);
+    }
+    .char-row { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 6px; }
+    #char-name { font-size: 17px; font-weight: 900; letter-spacing: 0.1em; }
+    #char-role { font-size: 10px; font-weight: 700; letter-spacing: 0.14em; }
+    .bar-track {
+      width: 100%; height: 10px; border-radius: 999px;
+      background: rgba(255,255,255,0.12); overflow: hidden; margin-bottom: 6px;
+    }
+    .bar-fill { height: 100%; border-radius: 999px; transition: width 0.12s ease; }
+    #sp-fill { background: linear-gradient(90deg, #ffb703, #ffe066); }
+    .bar-meta { display: flex; justify-content: space-between; font-size: 11px; color: #b8c6e0; margin-bottom: 6px; font-weight: 600; }
+    .partner-row { display: flex; align-items: center; gap: 8px; padding-top: 4px; border-top: 1px solid rgba(255,255,255,0.08); }
+    #partner-name { font-size: 10px; font-weight: 700; letter-spacing: 0.08em; color: #9ab0d6; white-space: nowrap; }
+    .partner-track { flex: 1; height: 5px; background: rgba(255,255,255,0.1); border-radius: 999px; overflow: hidden; }
+    #partner-hp-fill { height: 100%; background: #52e5a8; border-radius: 999px; }
+
+    .hud-right { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
+    .mission-card {
+      background: rgba(10, 14, 26, 0.72);
+      border: 1px solid rgba(255,255,255,0.14);
+      border-radius: 12px;
+      padding: 8px 13px;
+      text-align: right;
+      backdrop-filter: blur(10px);
+    }
+    #wave-label { font-size: 11px; font-weight: 800; letter-spacing: 0.16em; color: #ff4d79; }
+    #objective-text { font-size: 13px; font-weight: 600; color: #eef3ff; margin-top: 2px; }
+    .top-actions { display: flex; gap: 6px; pointer-events: auto; }
+    .mini-btn {
+      padding: 6px 10px; font-size: 11px; font-weight: 700; letter-spacing: 0.08em;
+      color: #e4ecff; background: rgba(12, 16, 30, 0.78);
+      border: 1px solid rgba(255,255,255,0.18); border-radius: 8px; cursor: pointer;
+    }
+
+    /* Combo Counter */
+    #combo-box {
+      position: fixed; right: 20px; top: 132px;
+      text-align: right; opacity: 0; transform: scale(0.85);
+      transition: opacity 0.15s ease, transform 0.15s ease;
+    }
+    #combo-box.visible { opacity: 1; transform: scale(1); }
+    #combo-count {
+      font-size: 46px; font-weight: 900; line-height: 1;
+      color: #ffd166; text-shadow: 0 0 20px rgba(255, 180, 40, 0.85);
+    }
+    .combo-label { font-size: 11px; font-weight: 800; letter-spacing: 0.22em; color: #fff; }
+
+    /* Boss HP Bar */
+    #boss-bar-wrap {
+      position: fixed; left: 50%; top: 16px; transform: translateX(-50%);
+      width: min(360px, 52vw);
+      background: rgba(14, 10, 22, 0.82);
+      border: 1px solid rgba(255, 65, 110, 0.45);
+      border-radius: 12px; padding: 8px 12px;
+      backdrop-filter: blur(8px);
+    }
+    #boss-name { font-size: 11px; font-weight: 800; letter-spacing: 0.16em; color: #ff6b8b; margin-bottom: 5px; text-align: center; }
+    .boss-track { height: 9px; background: rgba(255,255,255,0.12); border-radius: 999px; overflow: hidden; }
+    #boss-hp-fill { height: 100%; background: linear-gradient(90deg, #ff1e56, #ffac41); border-radius: 999px; transition: width 0.14s ease; }
+
+    /* Dialogue Toast */
+    #dialogue-toast {
+      position: fixed; left: 50%; bottom: 26px; transform: translateX(-50%) translateY(14px);
+      width: min(460px, 90vw);
+      background: rgba(10, 14, 28, 0.86);
+      border-left: 4px solid #ff2a78;
+      border-radius: 10px;
+      padding: 10px 16px;
+      backdrop-filter: blur(10px);
+      opacity: 0; transition: opacity 0.2s ease, transform 0.2s ease;
+    }
+    #dialogue-toast.visible { opacity: 1; transform: translateX(-50%) translateY(0); }
+    #dialogue-speaker { font-size: 11px; font-weight: 800; letter-spacing: 0.18em; color: #00e5ff; margin-bottom: 3px; }
+    #dialogue-text { font-size: 13px; color: #f2f5ff; line-height: 1.4; }
+
+    /* Floating Damage Numbers */
+    #floating-layer { position: fixed; inset: 0; z-index: 22; pointer-events: none; overflow: hidden; }
+    .float-num {
+      position: absolute; transform: translate(-50%, -50%);
+      font-size: 19px; font-weight: 900;
+      text-shadow: 0 2px 10px rgba(0,0,0,0.85);
+      animation: floatUp 0.8s ease-out forwards;
+    }
+    .float-num.big { font-size: 27px; }
+    @keyframes floatUp {
+      0% { opacity: 1; transform: translate(-50%, -50%) scale(1.15); }
+      100% { opacity: 0; transform: translate(-50%, -145%) scale(0.95); }
+    }
+
+    /* === MOBILE TOUCH CONTROLS === */
+    #mobile-controls {
+      position: fixed; left: 0; right: 0; bottom: 0; z-index: 25;
+      display: none; justify-content: space-between; align-items: flex-end;
+      padding: 14px 16px 22px; pointer-events: none;
+    }
+    @media (hover: none) and (pointer: coarse), (max-width: 900px) {
+      #mobile-controls { display: flex; }
+      #dialogue-toast { bottom: 185px; }
+      .player-card { min-width: 170px; padding: 8px 10px; }
+      #boss-bar-wrap { top: 112px; width: 88vw; }
+    }
+    #joy-base {
+      position: relative; width: 116px; height: 116px; border-radius: 50%;
+      background: rgba(14, 18, 34, 0.52);
+      border: 2px solid rgba(255,255,255,0.22);
+      pointer-events: auto;
+      backdrop-filter: blur(6px);
+    }
+    #joy-knob {
+      position: absolute; left: 50%; top: 50%; width: 48px; height: 48px; border-radius: 50%;
+      transform: translate(-50%, -50%);
+      background: radial-gradient(circle at 35% 35%, #ffffff, #68c8ff);
+      box-shadow: 0 0 14px rgba(0,229,255,0.55);
+    }
+    .action-pad {
+      display: grid; grid-template-columns: repeat(3, 56px); gap: 8px;
+      pointer-events: auto;
+    }
+    .act-btn {
+      width: 56px; height: 56px; border-radius: 50%;
+      font-size: 11px; font-weight: 900; letter-spacing: 0.04em;
+      color: #fff; background: rgba(14, 18, 34, 0.72);
+      border: 1.5px solid rgba(255,255,255,0.28);
+      backdrop-filter: blur(6px);
+      display: flex; align-items: center; justify-content: center;
+    }
+    .act-btn:active { transform: scale(0.92); background: rgba(255,42,109,0.55); }
+    .act-btn.punch { border-color: #ff4d79; background: rgba(255,42,109,0.34); }
+    .act-btn.kick { border-color: #ff9f1c; background: rgba(255,159,28,0.28); }
+    .act-btn.sp { border-color: #ffd166; color: #ffd166; }
+    .act-btn.tag { border-color: #00e5ff; color: #7ef4ff; }
+
+    /* === PAUSE & END OVERLAYS === */
+    .modal-overlay {
+      position: fixed; inset: 0; z-index: 40;
+      display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 16px;
+      background: rgba(7, 9, 20, 0.8);
+      backdrop-filter: blur(10px);
+      text-align: center; padding: 24px;
+    }
+    .modal-overlay h2 { font-size: 38px; font-weight: 900; letter-spacing: 0.12em; }
+    .modal-overlay p { font-size: 15px; color: #b8c8e8; max-width: 420px; }
+  </style>
+</head>
+<body>
+  <div id="canvas-wrap"></div>
+
+  <!-- TITLE SCREEN -->
+  <div id="title-overlay">
+    <div class="title-head">
+      <div class="jp-mark">夜の拳</div>
+      <div class="game-title">YORU NO KEN</div>
+      <div class="game-sub">TOKYO STREET BRAWLER</div>
+    </div>
+    <div class="title-foot">
+      <button id="btn-start" class="primary-btn">PLAY NOW</button>
+      <div class="controls-hint">
+        <strong>Desktop:</strong> WASD Move · J Punch · K Kick · Shift Dash · Space Jump · I Special · Q Tag Ryu/Kuro<br />
+        <strong>Mobile:</strong> Left Joystick · Action Buttons · Drag Screen to Orbit Camera
+      </div>
+    </div>
+  </div>
+
+  <!-- IN-GAME HUD -->
+  <div id="hud" class="hidden">
+    <div class="hud-top">
+      <div class="player-card">
+        <div class="char-row">
+          <span id="char-name">RYU</span>
+          <span id="char-role">CRIMSON FIST</span>
+        </div>
+        <div class="bar-track"><div id="hp-fill" class="bar-fill" style="width:100%"></div></div>
+        <div class="bar-meta"><span id="hp-text">120 / 120</span><span id="sp-text">SP 50%</span></div>
+        <div class="bar-track" style="height:6px; margin-bottom:8px;"><div id="sp-fill" class="bar-fill" style="width:50%"></div></div>
+        <div class="partner-row">
+          <span id="partner-name">TAG: KURO</span>
+          <div class="partner-track"><div id="partner-hp-fill" style="width:100%"></div></div>
+        </div>
+      </div>
+
+      <div class="hud-right">
+        <div class="mission-card">
+          <div id="wave-label">WAVE 1 / 3</div>
+          <div id="objective-text">Clear the Izakaya Alley</div>
+        </div>
+        <div class="top-actions">
+          <button id="btn-mute" class="mini-btn">AUDIO: ON</button>
+          <button id="btn-pause" class="mini-btn">PAUSE</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="boss-bar-wrap" class="hidden">
+      <div id="boss-name">SHIRO — ALLEY LORD</div>
+      <div class="boss-track"><div id="boss-hp-fill" style="width:100%"></div></div>
+    </div>
+
+    <div id="combo-box">
+      <div id="combo-count">0</div>
+      <div class="combo-label">HIT COMBO</div>
+    </div>
+
+    <div id="dialogue-toast">
+      <div id="dialogue-speaker">RYU</div>
+      <div id="dialogue-text"></div>
+    </div>
+
+    <!-- MOBILE TOUCH CONTROLS -->
+    <div id="mobile-controls">
+      <div id="joy-base"><div id="joy-knob"></div></div>
+      <div class="action-pad">
+        <button id="m-sp" class="act-btn sp">SP</button>
+        <button id="m-tag" class="act-btn tag">TAG</button>
+        <button id="m-jump" class="act-btn">JUMP</button>
+        <button id="m-dash" class="act-btn">DASH</button>
+        <button id="m-kick" class="act-btn kick">KICK</button>
+        <button id="m-punch" class="act-btn punch">PUNCH</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="floating-layer"></div>
+
+  <!-- PAUSE OVERLAY -->
+  <div id="pause-overlay" class="modal-overlay hidden">
+    <h2>PAUSED</h2>
+    <p>Step up to Taro's ramen cart to recover HP between fights.</p>
+    <button id="btn-resume" class="primary-btn">RESUME</button>
+    <button id="btn-restart" class="mini-btn" style="padding:10px 22px; font-size:13px;">RESTART</button>
+  </div>
+
+  <!-- VICTORY / GAME OVER OVERLAY -->
+  <div id="end-overlay" class="modal-overlay hidden">
+    <h2 id="end-title">ALLEY CLEARED</h2>
+    <p id="end-sub"></p>
+    <button id="btn-play-again" class="primary-btn">PLAY AGAIN</button>
+  </div>
+
+  <script type="module" src="./bundle.js"></script>
+</body>
+</html>
