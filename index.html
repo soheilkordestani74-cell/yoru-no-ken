@@ -243,6 +243,12 @@
     }
     #model-loading-pill.hidden { display: none; }
     .modal-overlay p { font-size: 15px; color: #b8c8e8; max-width: 420px; }
+      /* mobile-hud-fit */
+    .top-actions { flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
+    @media (max-width: 520px) {
+      .top-actions { gap: 4px; max-width: 190px; }
+      .mini-btn { padding: 5px 8px; font-size: 10px; letter-spacing: 0.05em; }
+    }
   </style>
 </head>
 <body>
@@ -288,6 +294,7 @@
           <div id="objective-text">Clear the Izakaya Alley</div>
         </div>
         <div class="top-actions">
+          <button id="btn-quality" class="mini-btn">QUALITY: HIGH</button>
           <button id="btn-mute" class="mini-btn">AUDIO: ON</button>
           <button id="btn-pause" class="mini-btn">PAUSE</button>
         </div>
