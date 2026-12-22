@@ -233,6 +233,15 @@
       text-align: center; padding: 24px;
     }
     .modal-overlay h2 { font-size: 38px; font-weight: 900; letter-spacing: 0.12em; }
+        #model-loading-pill {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 6px 14px; border-radius: 999px;
+      background: rgba(12, 16, 32, 0.85);
+      border: 1px solid rgba(255, 77, 121, 0.45);
+      color: #dce8ff; font-size: 12px; font-weight: 700; letter-spacing: 0.1em;
+      transition: opacity 0.35s ease;
+    }
+    #model-loading-pill.hidden { display: none; }
     .modal-overlay p { font-size: 15px; color: #b8c8e8; max-width: 420px; }
   </style>
 </head>
@@ -247,6 +256,7 @@
       <div class="game-sub">TOKYO STREET BRAWLER</div>
     </div>
     <div class="title-foot">
+      <div id="model-loading-pill">LOADING 3D FIGHTER...</div>
       <button id="btn-start" class="primary-btn">PLAY NOW</button>
       <div class="controls-hint">
         <strong>Desktop:</strong> WASD Move · J Punch · K Kick · Shift Dash · Space Jump · I Special · Q Tag Ryu/Kuro<br />
