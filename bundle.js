@@ -4728,12 +4728,22 @@ void main() {
         // Glass-crisp mirror inside puddles, soft diffused neon smear on damp tarmac
         vec3 refSharp = texture2DProj(tDiffuse, projUv).rgb;
         float spread = mix(0.016, 0.0012, puddle) * projUv.w;
-        vec3 refBlur = (
-          texture2DProj(tDiffuse, projUv + vec4(spread, 0.0, 0.0, 0.0)).rgb +
-          texture2DProj(tDiffuse, projUv - vec4(spread, 0.0, 0.0, 0.0)).rgb +
-          texture2DProj(tDiffuse, projUv + vec4(0.0, spread, 0.0, 0.0)).rgb +
-          texture2DProj(tDiffuse, projUv - vec4(0.0, spread, 0.0, 0.0)).rgb
-        ) * 0.25;
+        // Soft vertical streak: blur mostly along the reflection's vertical axis with many taps
+        // (the old 4-tap cross kernel stamped plus/flower-shaped copies of bright lights).
+        float vSpread = spread * 2.2;
+        float hSpread = spread * 0.35;
+        vec3 refBlur = texture2DProj(tDiffuse, projUv).rgb * 0.20;
+        float wsum = 0.20;
+        for (int k = 1; k <= 5; k++) {
+          float fk = float(k) / 5.0;
+          float wk = (1.0 - fk * 0.75);
+          refBlur += texture2DProj(tDiffuse, projUv + vec4(hSpread * fk, vSpread * fk, 0.0, 0.0)).rgb * wk;
+          refBlur += texture2DProj(tDiffuse, projUv - vec4(hSpread * fk, vSpread * fk, 0.0, 0.0)).rgb * wk;
+          refBlur += texture2DProj(tDiffuse, projUv + vec4(-hSpread * fk, vSpread * fk, 0.0, 0.0)).rgb * wk * 0.6;
+          refBlur += texture2DProj(tDiffuse, projUv - vec4(-hSpread * fk, vSpread * fk, 0.0, 0.0)).rgb * wk * 0.6;
+          wsum += wk * 3.2;
+        }
+        refBlur /= wsum;
         vec3 reflection = mix(refBlur, refSharp, puddle);
 
         // Fresnel grazing-angle boost (wet street mirrors lights strongly toward horizon!)
