@@ -241,7 +241,11 @@
       color: #dce8ff; font-size: 12px; font-weight: 700; letter-spacing: 0.1em;
       transition: opacity 0.35s ease;
     }
-    #model-loading-pill.hidden { display: none; }
+    #model-loading-pill.hidden, .load-bar.hidden { display: none; }
+    #title-overlay.loading { background: linear-gradient(#0b0818, #1c0a1c 60%, #07060f) !important; }
+    .load-bar { width: min(260px, 70vw); height: 6px; margin: 10px auto; border-radius: 99px; background: rgba(255,255,255,0.15); overflow: hidden; }
+    #load-fill { width: 0; height: 100%; background: linear-gradient(90deg, #ff2e63, #ff7b54); transition: width 0.2s; }
+    #btn-start:disabled { opacity: 0.45; pointer-events: none; }
     .modal-overlay p { font-size: 15px; color: #b8c8e8; max-width: 420px; }
       /* mobile-hud-fit */
     .top-actions { flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
@@ -255,15 +259,16 @@
   <div id="canvas-wrap"></div>
 
   <!-- TITLE SCREEN -->
-  <div id="title-overlay">
+  <div id="title-overlay" class="loading">
     <div class="title-head">
       <div class="jp-mark">夜の拳</div>
       <div class="game-title">YORU NO KEN</div>
       <div class="game-sub">TOKYO STREET BRAWLER</div>
     </div>
     <div class="title-foot">
-      <div id="model-loading-pill">LOADING 3D FIGHTER...</div>
-      <button id="btn-start" class="primary-btn">PLAY NOW</button>
+      <div id="model-loading-pill">LOADING 0%</div>
+      <div class="load-bar"><div id="load-fill"></div></div>
+      <button id="btn-start" class="primary-btn" disabled>LOADING...</button>
       <div class="controls-hint">
         <strong>Desktop:</strong> WASD Move · J Punch · K Kick · Shift Dash · Space Jump · I Special · Q Tag Ryu/Kuro<br />
         <strong>Mobile:</strong> Left Joystick · Action Buttons · Drag Screen to Orbit Camera
@@ -347,6 +352,6 @@
     <button id="btn-play-again" class="primary-btn">PLAY AGAIN</button>
   </div>
 
-  <script type="module" src="./bundle.js"></script>
+  <script type="module" src="./bundle.js?v=24f33b3b"></script>
 </body>
 </html>
